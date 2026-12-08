@@ -1,0 +1,51 @@
+{
+  "name": "tripsplit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Collaborative group trip planner with multi-stop routes and smart expense settlement",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --watch server/index.js",
+    "dev:client": "vite client",
+    "build": "vite build client",
+    "start": "node server/index.js",
+    "lint": "eslint .",
+    "test": "npm run test:server && npm run test:ui",
+    "test:server": "node --test test/*.test.js",
+    "test:ui": "vitest run",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=shared/** --test-coverage-include=server/demo.js test/*.test.js",
+    "e2e": "node scripts/e2e.mjs",
+    "check": "npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@vitejs/plugin-react": "^4.7.0",
+    "chart.js": "^4.6.3",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jsdom": "^31.0.1",
+    "leaflet": "1.9",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-chartjs-2": "^5.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  }
+}
