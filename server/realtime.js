@@ -1,4 +1,5 @@
 // Real-time updates with Server-Sent Events: one open response per connected device.
+import { SSE_PING_MS } from './config.js';
 const listeners = new Map(); // tripId -> Set(res)
 
 /** Tell every device watching this trip that a new version exists. */
@@ -35,4 +36,4 @@ export function closeAll() {
 // A comment line every 25 s keeps proxies from closing idle streams.
 setInterval(() => {
   for (const set of listeners.values()) for (const res of set) res.write(': ping\n\n');
-}, 25000).unref();
+}, SSE_PING_MS).unref();

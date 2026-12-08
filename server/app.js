@@ -7,6 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CATEGORY_META, MODE_META } from '../shared/logic.js';
+import { RATE_LIMITS } from './config.js';
 import { tripRoutes } from './routes/trips.js';
 import { memberRoutes } from './routes/members.js';
 import { stopRoutes } from './routes/stops.js';
@@ -17,7 +18,7 @@ import { placeRoutes } from './routes/places.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** Per-IP rate limiter with a JSON error. RATE_LIMIT_MULTIPLIER scales every limit (tests, private deployments). */
-function limiter(windowMin, limit, message) {
+function limiter([windowMin, limit], message) {
   const scale = Number(process.env.RATE_LIMIT_MULTIPLIER || 1);
   return rateLimit({
     windowMs: windowMin * 60_000,
@@ -58,11 +59,11 @@ export function createApp(store) {
   // Compress responses, except the live event stream, which must flush immediately.
   app.use(compression({ filter: (req, res) => !req.path.endsWith('/events') && compression.filter(req, res) }));
 
-  app.use('/api', limiter(5, 1500, 'Too many requests — please slow down and try again in a few minutes.'));
+  app.use('/api', limiter(RATE_LIMITS.api, 'Too many requests — please slow down and try again in a few minutes.'));
   const limits = {
-    create: limiter(15, 40, 'Too many new trips from this network — please try again later.'),
-    join: limiter(15, 60, 'Too many join attempts — please try again later.'),
-    geocode: limiter(1, 40, 'Place search is busy — please wait a moment.'),
+    create: limiter(RATE_LIMITS.create, 'Too many new trips from this network — please try again later.'),
+    join: limiter(RATE_LIMITS.join, 'Too many join attempts — please try again later.'),
+    geocode: limiter(RATE_LIMITS.geocode, 'Place search is busy — please wait a moment.'),
   };
   app.use(express.json({ limit: '200kb' }));
 
