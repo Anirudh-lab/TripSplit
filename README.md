@@ -199,7 +199,7 @@ npm run e2e -- https://<app>.onrender.com   # …or against the live site
 | `DATABASE_URL` | **production: yes** | PostgreSQL connection string. Without it, SQLite is used, and on most free hosts that data is lost on every redeploy. |
 | `PORT` | no | Set automatically by the host |
 | `PGSSL` | no | `disable` for a local Postgres without SSL |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | no | AI suggestions under "Explore". Defaults to `gemini-3.8-flash`, then `gemini-flash-latest` if that model is unavailable. If the key is missing or the call fails, Wikipedia is used instead. |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | no | AI suggestions under "Explore". Defaults to `gemini-3.5-flash-lite`, then tries `gemini-3.8-flash` and the latest Flash models if it is busy or unavailable. If the key is missing or the call fails, Wikipedia is used instead. |
 | `RATE_LIMIT_MULTIPLIER` | no | Scales the per-IP rate limits (default `1`). Raise it if many evaluators share one network. |
 | `VITE_GITHUB_URL` | no | Adds a GitHub link to the home page (read when the app is built) |
 
