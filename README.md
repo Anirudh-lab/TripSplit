@@ -197,6 +197,7 @@ Amounts are parsed from text straight into integer paise (`"1,000.01"` → `1000
 shared/logic.js            money, eligibility, settlement and route maths (pure and deterministic, used by server and client)
 server/index.js            entry point: connect to the database, start, shut down cleanly
 server/app.js              Express app: security headers, compression, rate limits, routes, static client, errors
+server/config.js           every limit, timeout, cache size and rate limit in one place
 server/routes/             one file per area: trips, members, stops, expenses (+ payments), export, places (search + Explore)
 server/lib/                http helpers, ids, auth, trip-document helpers, the read-modify-write `action` wrapper
 server/services/           geocoding (OpenStreetMap) and Explore suggestions (Gemini / Wikipedia)
@@ -205,7 +206,8 @@ server/store.js            Postgres / SQLite storage + serialised compare-and-sw
 server/demo.js             pre-filled Rajasthan demo trip
 client/src/pages/          Home, Join and Trip pages
 client/src/tabs/           Route, Expenses, Balances, Summary, People
-client/src/components/     dialogs and widgets (expense form, stop form, map, place search, member dialogs, ...)
+client/src/hooks/          useTripSync: live data for a trip (load, live updates, fallbacks, changes)
+client/src/components/     dialogs and widgets; summary/ (charts, settlement, tables) and expense/ (split pickers + pure draft helpers)
 client/src/**/*.test.jsx   UI tests
 test/                      unit tests (money logic, settlement optimality) + API integration tests
 scripts/e2e.mjs            edge-case checks against any running server, including the live deployment
