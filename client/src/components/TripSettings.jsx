@@ -1,4 +1,5 @@
 // Admin card to edit the trip name, dates, currency and budget.
+import { CURRENCIES } from '../../../shared/logic.js';
 import { useState } from 'react';
 import { useTrip, Button } from '../ui.jsx';
 import { fmtDay } from '../api.js';
@@ -60,7 +61,7 @@ export default function TripSettings() {
             <label className="field">
               Currency
               <select className="input" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>
-                {['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'THB', 'JPY', 'AUD', 'CAD'].map((c) => (
+                {CURRENCIES.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>

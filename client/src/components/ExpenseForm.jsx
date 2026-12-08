@@ -1,52 +1,37 @@
 // Add / edit expense sheet: amount, split type, late-joiner-aware participant picker and a live preview of each share.
 import { useMemo, useState } from 'react';
-import { useTrip, Modal, Button, Money, Avatar } from '../ui.jsx';
+import { useTrip, Modal, Button } from '../ui.jsx';
 import { today, fmtDay } from '../api.js';
-import { CATEGORIES, CATEGORY_META, computeShares, isActiveOn, toMinor, formatMoney } from '../../../shared/logic.js';
+import { CATEGORIES, CATEGORY_META, isActiveOn, toMinor, formatMoney } from '../../../shared/logic.js';
+import {
+  activeOn,
+  clampToTrip,
+  exactMinor,
+  initialDraft,
+  previewShares,
+  toRequestBody,
+} from './expense/expenseDraft.js';
+import SplitTypePicker from './expense/SplitTypePicker.jsx';
+import ParticipantPicker from './expense/ParticipantPicker.jsx';
+import SplitPreview from './expense/SplitPreview.jsx';
 export default function ExpenseForm({ expense, onClose }) {
   const { trip, me, isAdmin, closed, run } = useTrip();
   const order = useMemo(() => trip.members.map((m) => m.id), [trip.members]);
   const canEdit = !closed && (!expense || isAdmin || expense.createdBy === me.id || expense.paidBy === me.id);
-  const clampDay = (d) => (d < trip.startDate ? trip.startDate : d > trip.endDate ? trip.endDate : d);
-  const initialDate = expense?.date || clampDay(today());
-  const [f, setF] = useState(() => ({
-    title: expense?.title || '',
-    amount: expense ? (expense.amount / 100).toString() : '',
-    category: expense?.category || 'food',
-    date: initialDate,
-    paidBy: expense?.paidBy || me.id,
-    splitType: expense?.splitType || 'equal',
-    participants: expense?.participants || trip.members.filter((m) => isActiveOn(m, initialDate)).map((m) => m.id),
-    exact: Object.fromEntries(Object.entries(expense?.exact || {}).map(([k, v]) => [k, (v / 100).toString()])),
-    shares: expense?.shares || {},
-    fixed: expense?.fixed || false,
-    notes: expense?.notes || '',
-    stopId: expense?.stopId || '',
-  }));
+  const initialDate = expense?.date || clampToTrip(trip, today());
+  const [f, setF] = useState(() => initialDraft({ expense, trip, me, date: initialDate }));
   const [touched, setTouched] = useState(!!expense);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
 
   const amount = toMinor(f.amount);
-  const preview = useMemo(() => {
-    if (!(amount > 0)) return {};
-    return computeShares(
-      {
-        amount,
-        splitType: f.splitType,
-        participants: f.participants,
-        exact: Object.fromEntries(f.participants.map((p) => [p, toMinor(f.exact[p] || 0) || 0])),
-        shares: Object.fromEntries(f.participants.map((p) => [p, Number(f.shares[p] ?? 1)])),
-      },
-      order,
-    );
-  }, [amount, f, order]);
-  const exactSum = f.participants.reduce((a, p) => a + (toMinor(f.exact[p] || 0) || 0), 0);
+  const preview = useMemo(() => previewShares(f, amount, order), [f, amount, order]);
+  const exactSum = Object.values(exactMinor(f)).reduce((a, b) => a + b, 0);
 
   const onDate = (date) => {
     // re-apply the late-joiner default unless the user already hand-picked people
-    if (!touched) set({ date, participants: trip.members.filter((m) => isActiveOn(m, date)).map((m) => m.id) });
+    if (!touched) set({ date, participants: activeOn(trip, date) });
     else set({ date });
   };
   const toggle = (m) => {
@@ -76,26 +61,7 @@ export default function ExpenseForm({ expense, onClose }) {
       return setErr(
         `Exact amounts add up to ${formatMoney(exactSum, trip.currency)}, not ${formatMoney(amount, trip.currency)}`,
       );
-    const body = {
-      title: f.title,
-      amount,
-      category: f.category,
-      date: f.date,
-      paidBy: f.paidBy,
-      splitType: f.splitType,
-      participants: f.participants,
-      fixed: f.fixed,
-      notes: f.notes,
-      stopId: f.stopId || null,
-      exact:
-        f.splitType === 'exact'
-          ? Object.fromEntries(f.participants.map((p) => [p, toMinor(f.exact[p] || 0) || 0]))
-          : undefined,
-      shares:
-        f.splitType === 'shares'
-          ? Object.fromEntries(f.participants.map((p) => [p, Number(f.shares[p] ?? 1)]))
-          : undefined,
-    };
+    const body = toRequestBody(f, amount);
     setBusy(true);
     const ok = expense
       ? await run('PATCH', `/expenses/${expense.id}`, { ...body, rev: expense.rev }, 'Expense updated')
@@ -115,9 +81,6 @@ export default function ExpenseForm({ expense, onClose }) {
       set({ category: c, title: CATEGORY_META[c].label });
     else set({ category: c });
   };
-  const offTripIncluded = f.participants
-    .map((id) => trip.members.find((m) => m.id === id))
-    .filter((m) => m && !isActiveOn(m, f.date));
 
   return (
     <Modal
@@ -201,116 +164,13 @@ export default function ExpenseForm({ expense, onClose }) {
               <span className="bold small" id="split-among">
                 Split among
               </span>
-              <div className="seg" role="radiogroup" aria-label="Split type">
-                {[
-                  ['equal', 'Equal'],
-                  ['exact', 'Exact'],
-                  ['shares', 'Shares'],
-                ].map(([k, l]) => (
-                  <button
-                    type="button"
-                    key={k}
-                    role="radio"
-                    aria-checked={f.splitType === k}
-                    className={f.splitType === k ? 'on' : ''}
-                    onClick={() => set({ splitType: k })}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+              <SplitTypePicker value={f.splitType} onChange={(splitType) => set({ splitType })} />
             </div>
-            <div className="chips" role="group" aria-labelledby="split-among">
-              {trip.members.map((m) => {
-                const active = isActiveOn(m, f.date);
-                const on = f.participants.includes(m.id);
-                return (
-                  <button
-                    type="button"
-                    key={m.id}
-                    className={`chip ${on ? 'on' : ''} ${active ? '' : 'off-trip'}`}
-                    aria-pressed={on}
-                    onClick={() => toggle(m)}
-                    title={active ? '' : `${m.name} was not on the trip on this date`}
-                  >
-                    <span aria-hidden="true">{on ? '✓' : '＋'}</span> {m.name}
-                    {!active && (
-                      <span className="tiny">
-                        {m.leftAt && f.date > m.leftAt.slice(0, 10) ? ' (left)' : ' (not joined)'}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {offTripIncluded.length > 0 && (
-              <div className="banner warn small" style={{ marginTop: 8 }} role="status">
-                ⚠️ {offTripIncluded.map((m) => m.name).join(', ')} {offTripIncluded.length > 1 ? "weren't" : "wasn't"}{' '}
-                on the trip on this date — included explicitly by the admin.
-              </div>
-            )}
+            <ParticipantPicker members={trip.members} participants={f.participants} date={f.date} onToggle={toggle} />
           </div>
 
           {f.participants.length > 0 && amount > 0 && (
-            <div className="card flat" style={{ background: 'var(--surface-2)', border: 'none', padding: 12 }}>
-              {f.participants.map((id) => {
-                const m = trip.members.find((x) => x.id === id);
-                return (
-                  <div key={id} className="row between" style={{ padding: '4px 0' }}>
-                    <span className="row">
-                      <Avatar member={m} size="sm" /> <span className="small bold">{m.name}</span>
-                      {id === f.paidBy && <span className="pill green">paid</span>}
-                    </span>
-                    {f.splitType === 'exact' ? (
-                      <input
-                        className="input num"
-                        style={{ width: 120, minHeight: 36, padding: '6px 10px', textAlign: 'right' }}
-                        inputMode="decimal"
-                        placeholder="0"
-                        value={f.exact[id] || ''}
-                        onChange={(e) => set({ exact: { ...f.exact, [id]: e.target.value } })}
-                        aria-label={`Exact amount for ${m.name}`}
-                      />
-                    ) : f.splitType === 'shares' ? (
-                      <span className="row">
-                        <input
-                          className="input num"
-                          style={{ width: 64, minHeight: 36, padding: '6px 8px', textAlign: 'center' }}
-                          inputMode="decimal"
-                          value={f.shares[id] ?? 1}
-                          onChange={(e) => set({ shares: { ...f.shares, [id]: e.target.value } })}
-                          aria-label={`Shares for ${m.name}`}
-                        />
-                        <span className="small num" style={{ width: 90, textAlign: 'right' }}>
-                          <Money v={preview[id] || 0} />
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="small bold">
-                        <Money v={preview[id] || 0} />
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-              {f.splitType === 'exact' && (
-                <div
-                  className={`small bold ${exactSum === amount ? 'pos' : 'neg'}`}
-                  style={{ textAlign: 'right', marginTop: 6 }}
-                  aria-live="polite"
-                >
-                  {exactSum === amount
-                    ? '✓ Adds up'
-                    : `${formatMoney(amount - exactSum, trip.currency)} left to assign`}
-                </div>
-              )}
-              {f.splitType === 'equal' && amount % f.participants.length !== 0 && (
-                <div className="hint" style={{ marginTop: 6 }}>
-                  Doesn't divide evenly — the extra paise go to the first {amount % f.participants.length} person(s) so
-                  the total matches exactly.
-                </div>
-              )}
-            </div>
+            <SplitPreview trip={trip} f={f} set={set} amount={amount} preview={preview} exactSum={exactSum} />
           )}
 
           <label className="row small bold" style={{ gap: 8, cursor: 'pointer' }}>
