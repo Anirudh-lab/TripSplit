@@ -215,4 +215,10 @@ No secrets are committed. See `.env.example`.
 Railway or Fly.io also work: build with `npm ci --include=dev && npm run build` and start with `npm start`. Serverless hosts such as Vercel or Netlify are not a good fit, because live sync needs a long-running server.
 
 ## Open-source libraries and AI assistance used
-Express, pg, React, Vite, Chart.js, react-chartjs-2, Leaflet, qrcode, plus OpenStreetMap tiles and Nominatim geocoding, the Wikipedia REST API, and Google Gemini (optional). Development was assisted by an AI coding assistant.
+
+- **Server:** Express, pg (PostgreSQL), Helmet, compression, express-rate-limit
+- **Client:** React, React DOM, Vite (+ @vitejs/plugin-react), Chart.js, react-chartjs-2, Leaflet, qrcode
+- **Quality:** ESLint (+ eslint-plugin-react, eslint-plugin-react-hooks, eslint-plugin-jsx-a11y), Vitest, jsdom, Testing Library (react, user-event, jest-dom); axe-core was used for the accessibility audit
+- **Services:** OpenStreetMap tiles, Nominatim geocoding, Wikipedia REST API, Google Gemini (optional, suggestions only)
+
+Development was assisted by an AI coding assistant.
