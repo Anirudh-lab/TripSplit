@@ -116,7 +116,8 @@ function RouteMap({ stops, legs }) {
   const layer = useRef(null);
   useEffect(() => {
     map.current = L.map(el.current, { scrollWheelZoom: false, zoomControl: true }).setView([22.5, 79], 4);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map.current);
+    // OpenStreetMap's tile policy requires a Referer; the app's default is no-referrer, so allow just the origin for tiles.
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => map.current.remove();
   }, []);
