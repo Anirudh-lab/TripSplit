@@ -33,7 +33,12 @@ export function toMinor(value) {
 export function formatMoney(minor, currency = 'INR') {
   const v = (minor || 0) / 100;
   try {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 2, minimumFractionDigits: v % 1 === 0 ? 0 : 2 }).format(v);
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 2,
+      minimumFractionDigits: v % 1 === 0 ? 0 : 2,
+    }).format(v);
   } catch {
     return `${currency} ${v.toFixed(2)}`;
   }
@@ -110,13 +115,21 @@ export function validateExpense(trip, e, { isAdmin = false, preapproved = [] } =
   if (e.splitType === 'exact') {
     const shares = computeShares(e);
     const sum = Object.values(shares).reduce((a, b) => a + b, 0);
-    if (Object.values(shares).some((v) => !Number.isInteger(v) || v < 0)) errs.push('Exact amounts must be non-negative');
-    if (sum !== e.amount) errs.push(`Exact amounts add up to ${formatMoney(sum, trip.currency)} but the total is ${formatMoney(e.amount, trip.currency)}`);
+    if (Object.values(shares).some((v) => !Number.isInteger(v) || v < 0))
+      errs.push('Exact amounts must be non-negative');
+    if (sum !== e.amount)
+      errs.push(
+        `Exact amounts add up to ${formatMoney(sum, trip.currency)} but the total is ${formatMoney(e.amount, trip.currency)}`,
+      );
   }
   if (!isAdmin) {
-    const inactive = e.participants.map((id) => trip.members.find((m) => m.id === id)).filter((m) => !isActiveOn(m, e.date) && !preapproved.includes(m.id));
+    const inactive = e.participants
+      .map((id) => trip.members.find((m) => m.id === id))
+      .filter((m) => !isActiveOn(m, e.date) && !preapproved.includes(m.id));
     if (inactive.length)
-      errs.push(`${inactive.map((m) => m.name).join(', ')} ${inactive.length > 1 ? 'were' : 'was'} not on the trip on ${dayOf(e.date)} — only the Trip Admin can explicitly include them`);
+      errs.push(
+        `${inactive.map((m) => m.name).join(', ')} ${inactive.length > 1 ? 'were' : 'was'} not on the trip on ${dayOf(e.date)} — only the Trip Admin can explicitly include them`,
+      );
   }
   return errs;
 }
@@ -156,7 +169,9 @@ export function computeBalances(trip, asOf = null) {
  * only net balances are used.
  */
 export function simplifyDebts(nets) {
-  const people = Object.entries(nets).filter(([, v]) => v !== 0).map(([id, v]) => ({ id, v }));
+  const people = Object.entries(nets)
+    .filter(([, v]) => v !== 0)
+    .map(([id, v]) => ({ id, v }));
   people.sort((a, b) => a.v - b.v || (a.id < b.id ? -1 : 1));
   const n = people.length;
   if (!n) return [];
@@ -171,11 +186,15 @@ export function simplifyDebts(nets) {
       const low = mask & -mask;
       const i = 31 - Math.clz32(low);
       sum[mask] = sum[mask ^ low] + people[i].v;
-      let best = -1, bi = -1;
+      let best = -1,
+        bi = -1;
       for (let j = 0; j < n; j++) {
         if (!(mask & (1 << j))) continue;
         const prev = dp[mask ^ (1 << j)];
-        if (prev > best) { best = prev; bi = j; }
+        if (prev > best) {
+          best = prev;
+          bi = j;
+        }
       }
       dp[mask] = best + (sum[mask] === 0 ? 1 : 0);
       parent[mask] = bi;
@@ -183,13 +202,22 @@ export function simplifyDebts(nets) {
     // Reconstruct: walk the removal order; cut a group whenever the prefix sums to zero.
     const seq = [];
     let mask = N - 1;
-    while (mask) { const j = parent[mask]; seq.push(j); mask ^= 1 << j; }
+    while (mask) {
+      const j = parent[mask];
+      seq.push(j);
+      mask ^= 1 << j;
+    }
     seq.reverse();
     groups = [];
-    let cur = [], s = 0;
+    let cur = [],
+      s = 0;
     for (const j of seq) {
-      cur.push(people[j]); s += people[j].v;
-      if (s === 0) { groups.push(cur); cur = []; }
+      cur.push(people[j]);
+      s += people[j].v;
+      if (s === 0) {
+        groups.push(cur);
+        cur = [];
+      }
     }
     if (cur.length) groups.push(cur);
   } else {
@@ -202,10 +230,12 @@ export function simplifyDebts(nets) {
     while (debt.length && cred.length) {
       debt.sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : 1));
       cred.sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : 1));
-      const d = debt[0], c = cred[0];
+      const d = debt[0],
+        c = cred[0];
       const amt = Math.min(d.v, c.v);
       tx.push({ from: d.id, to: c.id, amount: amt });
-      d.v -= amt; c.v -= amt;
+      d.v -= amt;
+      c.v -= amt;
       if (!d.v) debt.shift();
       if (!c.v) cred.shift();
     }
@@ -220,12 +250,15 @@ export function analyze(trip) {
   const total = (trip.expenses || []).reduce((a, e) => a + e.amount, 0);
   const byCategory = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
   const byDay = {};
-  const byPersonCategory = Object.fromEntries(order.map((id) => [id, Object.fromEntries(CATEGORIES.map((c) => [c, 0]))]));
+  const byPersonCategory = Object.fromEntries(
+    order.map((id) => [id, Object.fromEntries(CATEGORIES.map((c) => [c, 0]))]),
+  );
   for (const e of trip.expenses || []) {
     byCategory[e.category] = (byCategory[e.category] || 0) + e.amount;
     const d = dayOf(e.date);
     byDay[d] = (byDay[d] || 0) + e.amount;
-    for (const [id, v] of Object.entries(computeShares(e, order))) if (byPersonCategory[id]) byPersonCategory[id][e.category] += v;
+    for (const [id, v] of Object.entries(computeShares(e, order)))
+      if (byPersonCategory[id]) byPersonCategory[id][e.category] += v;
   }
   // fill missing days across the trip range for a continuous trend line
   const days = Object.keys(byDay).sort();
@@ -273,14 +306,24 @@ export function routeLegs(trip) {
     const leg = trip.legs?.[k] || {};
     const km = s[i].lat != null && s[i + 1].lat != null ? haversineKm(s[i], s[i + 1]) : null;
     const mode = leg.mode || 'car';
-    legs.push({ key: k, from: s[i], to: s[i + 1], mode, notes: leg.notes || '', km, estimate: km != null ? estimateTravel(km, mode) : null });
+    legs.push({
+      key: k,
+      from: s[i],
+      to: s[i + 1],
+      mode,
+      notes: leg.notes || '',
+      km,
+      estimate: km != null ? estimateTravel(km, mode) : null,
+    });
   }
   return legs;
 }
 
 export function haversineKm(a, b) {
-  const R = 6371, toR = (x) => (x * Math.PI) / 180;
-  const dLat = toR(b.lat - a.lat), dLng = toR(b.lng - a.lng);
+  const R = 6371,
+    toR = (x) => (x * Math.PI) / 180;
+  const dLat = toR(b.lat - a.lat),
+    dLng = toR(b.lng - a.lng);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(toR(a.lat)) * Math.cos(toR(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
@@ -298,6 +341,7 @@ export function stayDuration(stop) {
   if (!(ms > 0)) return null;
   const h = ms / 3600000;
   if (h < 24) return `${Math.round(h * 10) / 10} h`;
-  const d = Math.floor(h / 24), rh = Math.round(h - d * 24);
+  const d = Math.floor(h / 24),
+    rh = Math.round(h - d * 24);
   return `${d} day${d > 1 ? 's' : ''}${rh ? ` ${rh} h` : ''}`;
 }
