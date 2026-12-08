@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeShares, simplifyDebts, computeBalances, isActiveOn, validateExpense, toMinor, analyze } from '../shared/logic.js';
+import {
+  computeShares,
+  simplifyDebts,
+  computeBalances,
+  isActiveOn,
+  validateExpense,
+  toMinor,
+  analyze,
+} from '../shared/logic.js';
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
@@ -16,7 +24,12 @@ test('equal split always sums exactly to the total', () => {
 });
 
 test('weighted shares sum exactly', () => {
-  const s = computeShares({ amount: 1000, splitType: 'shares', participants: ['a', 'b', 'c'], shares: { a: 1, b: 1, c: 1 } });
+  const s = computeShares({
+    amount: 1000,
+    splitType: 'shares',
+    participants: ['a', 'b', 'c'],
+    shares: { a: 1, b: 1, c: 1 },
+  });
   assert.equal(sum(s), 1000);
   const s2 = computeShares({ amount: 1001, splitType: 'shares', participants: ['a', 'b'], shares: { a: 2, b: 1 } });
   assert.equal(sum(s2), 1001);
@@ -39,15 +52,44 @@ test('late joiner / early leaver eligibility is inclusive by day', () => {
 });
 
 test('non-admin cannot include an inactive member; admin can', () => {
-  const trip = { currency: 'INR', members: [{ id: 'a', name: 'A', joinedAt: '2026-01-01' }, { id: 'n', name: 'Neha', joinedAt: '2026-01-04' }] };
-  const e = { title: 'Dinner', amount: 1000, category: 'food', date: '2026-01-02', paidBy: 'a', participants: ['a', 'n'], splitType: 'equal' };
+  const trip = {
+    currency: 'INR',
+    members: [
+      { id: 'a', name: 'A', joinedAt: '2026-01-01' },
+      { id: 'n', name: 'Neha', joinedAt: '2026-01-04' },
+    ],
+  };
+  const e = {
+    title: 'Dinner',
+    amount: 1000,
+    category: 'food',
+    date: '2026-01-02',
+    paidBy: 'a',
+    participants: ['a', 'n'],
+    splitType: 'equal',
+  };
   assert.equal(validateExpense(trip, e).length, 1);
   assert.equal(validateExpense(trip, e, { isAdmin: true }).length, 0);
 });
 
 test('exact split must match total', () => {
-  const trip = { currency: 'INR', members: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] };
-  const e = { title: 'x', amount: 1000, category: 'food', date: '2026-01-02', paidBy: 'a', participants: ['a', 'b'], splitType: 'exact', exact: { a: 400, b: 500 } };
+  const trip = {
+    currency: 'INR',
+    members: [
+      { id: 'a', name: 'A' },
+      { id: 'b', name: 'B' },
+    ],
+  };
+  const e = {
+    title: 'x',
+    amount: 1000,
+    category: 'food',
+    date: '2026-01-02',
+    paidBy: 'a',
+    participants: ['a', 'b'],
+    splitType: 'exact',
+    exact: { a: 400, b: 500 },
+  };
   assert.equal(validateExpense(trip, e).length, 1);
   e.exact.b = 600;
   assert.equal(validateExpense(trip, e).length, 0);
@@ -76,7 +118,10 @@ test('settlement uses minimum transactions (zero-sum subgroups found)', () => {
   const tx2 = simplifyDebts(nets2);
   // {a,c,... } a:600 = c500+? ... groups: {b:400,d:-300? no} -> check settles correctly
   const bal = { ...nets2 };
-  for (const t of tx2) { bal[t.from] += t.amount; bal[t.to] -= t.amount; }
+  for (const t of tx2) {
+    bal[t.from] += t.amount;
+    bal[t.to] -= t.amount;
+  }
   assert.ok(Object.values(bal).every((v) => v === 0));
   assert.ok(tx2.length <= 4);
   const nets3 = { a: 7, b: 3, c: -5, d: -5 };
@@ -85,12 +130,40 @@ test('settlement uses minimum transactions (zero-sum subgroups found)', () => {
 
 test('sample Rajasthan scenario: Neha not charged for Day 2 dinner or hotel', () => {
   const trip = {
-    startDate: '2026-01-01', endDate: '2026-01-06', currency: 'INR',
-    members: [{ id: 'aman', joinedAt: '2026-01-01' }, { id: 'riya', joinedAt: '2026-01-01' }, { id: 'karan', joinedAt: '2026-01-01' }, { id: 'neha', joinedAt: '2026-01-04' }],
+    startDate: '2026-01-01',
+    endDate: '2026-01-06',
+    currency: 'INR',
+    members: [
+      { id: 'aman', joinedAt: '2026-01-01' },
+      { id: 'riya', joinedAt: '2026-01-01' },
+      { id: 'karan', joinedAt: '2026-01-01' },
+      { id: 'neha', joinedAt: '2026-01-04' },
+    ],
     expenses: [
-      { amount: 900000, paidBy: 'aman', participants: ['aman', 'riya', 'karan'], splitType: 'equal', date: '2026-01-01', category: 'stay' },
-      { amount: 240000, paidBy: 'riya', participants: ['aman', 'riya', 'karan'], splitType: 'equal', date: '2026-01-02', category: 'food' },
-      { amount: 120000, paidBy: 'karan', participants: ['aman', 'riya', 'karan', 'neha'], splitType: 'equal', date: '2026-01-04', category: 'transport' },
+      {
+        amount: 900000,
+        paidBy: 'aman',
+        participants: ['aman', 'riya', 'karan'],
+        splitType: 'equal',
+        date: '2026-01-01',
+        category: 'stay',
+      },
+      {
+        amount: 240000,
+        paidBy: 'riya',
+        participants: ['aman', 'riya', 'karan'],
+        splitType: 'equal',
+        date: '2026-01-02',
+        category: 'food',
+      },
+      {
+        amount: 120000,
+        paidBy: 'karan',
+        participants: ['aman', 'riya', 'karan', 'neha'],
+        splitType: 'equal',
+        date: '2026-01-04',
+        category: 'transport',
+      },
     ],
   };
   const a = analyze(trip);
@@ -99,13 +172,16 @@ test('sample Rajasthan scenario: Neha not charged for Day 2 dinner or hotel', ()
   const total = Object.values(a.balances).reduce((s, r) => s + r.net, 0);
   assert.equal(total, 0);
   const bal = Object.fromEntries(Object.entries(a.balances).map(([k, v]) => [k, v.net]));
-  for (const t of a.settlement) { bal[t.from] += t.amount; bal[t.to] -= t.amount; }
+  for (const t of a.settlement) {
+    bal[t.from] += t.amount;
+    bal[t.to] -= t.amount;
+  }
   assert.ok(Object.values(bal).every((v) => v === 0));
   assert.ok(a.settlement.length <= 3);
 });
 
 // Small seeded PRNG so the fuzz test is reproducible.
-const rng = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+const rng = (seed) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 
 test('fuzz: settlement always clears all balances and never exceeds n-1', () => {
   const random = rng(42);
@@ -113,12 +189,20 @@ test('fuzz: settlement always clears all balances and never exceeds n-1', () => 
     const n = 2 + Math.floor(random() * 9);
     const nets = {};
     let s = 0;
-    for (let i = 0; i < n - 1; i++) { const v = Math.floor(random() * 2001) - 1000; nets['p' + i] = v; s += v; }
+    for (let i = 0; i < n - 1; i++) {
+      const v = Math.floor(random() * 2001) - 1000;
+      nets['p' + i] = v;
+      s += v;
+    }
     nets['p' + (n - 1)] = -s;
     const tx = simplifyDebts(nets);
     const nz = Object.values(nets).filter((v) => v).length;
     assert.ok(tx.length <= Math.max(0, nz - 1));
-    for (const t of tx) { assert.ok(t.amount > 0); nets[t.from] += t.amount; nets[t.to] -= t.amount; }
+    for (const t of tx) {
+      assert.ok(t.amount > 0);
+      nets[t.from] += t.amount;
+      nets[t.to] -= t.amount;
+    }
     assert.ok(Object.values(nets).every((v) => v === 0));
   }
 });

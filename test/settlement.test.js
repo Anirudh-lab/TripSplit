@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { simplifyDebts } from '../shared/logic.js';
 
-const rng = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+const rng = (seed) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 
 /** Brute force: min payments = (#non-zero people) − (max number of disjoint zero-sum groups). */
 function bruteMinPayments(values) {
@@ -31,7 +31,10 @@ function bruteMinPayments(values) {
 
 const apply = (nets, tx) => {
   const b = { ...nets };
-  for (const t of tx) { b[t.from] += t.amount; b[t.to] -= t.amount; }
+  for (const t of tx) {
+    b[t.from] += t.amount;
+    b[t.to] -= t.amount;
+  }
   return b;
 };
 
@@ -42,7 +45,11 @@ test('matches the brute-force minimum on 400 random groups', () => {
     const nets = {};
     let s = 0;
     // small values make zero-sum subgroups common, which is the hard case for greedy methods
-    for (let i = 0; i < n - 1; i++) { const v = Math.floor(random() * 9) - 4; nets['p' + i] = v * 100; s += v * 100; }
+    for (let i = 0; i < n - 1; i++) {
+      const v = Math.floor(random() * 9) - 4;
+      nets['p' + i] = v * 100;
+      s += v * 100;
+    }
     nets['p' + (n - 1)] = -s;
     const tx = simplifyDebts(nets);
     assert.equal(tx.length, bruteMinPayments(Object.values(nets)), JSON.stringify(nets));
@@ -68,7 +75,11 @@ test('deterministic: same balances give the same plan regardless of key order', 
 test('handles large groups (falls back beyond 18 people) and still clears everything', () => {
   const nets = {};
   let s = 0;
-  for (let i = 0; i < 24; i++) { const v = (i % 2 ? 1 : -1) * (100 + i * 37); nets['p' + i] = v; s += v; }
+  for (let i = 0; i < 24; i++) {
+    const v = (i % 2 ? 1 : -1) * (100 + i * 37);
+    nets['p' + i] = v;
+    s += v;
+  }
   nets.last = -s;
   const tx = simplifyDebts(nets);
   assert.ok(tx.length <= 24);
