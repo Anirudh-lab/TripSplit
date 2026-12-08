@@ -9,7 +9,12 @@ function Opener() {
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
-      {open && <Modal title="Edit stop" onClose={() => setOpen(false)}><input aria-label="Name" /><button>Save</button></Modal>}
+      {open && (
+        <Modal title="Edit stop" onClose={() => setOpen(false)}>
+          <input aria-label="Name" />
+          <button>Save</button>
+        </Modal>
+      )}
     </>
   );
 }
@@ -32,19 +37,32 @@ describe('Modal', () => {
 
 describe('small components', () => {
   it('Money formats paise and signs balances', () => {
-    render(<><Money v={123450} currency="INR" /><Money v={-500} currency="INR" signed /></>);
+    render(
+      <>
+        <Money v={123450} currency="INR" />
+        <Money v={-500} currency="INR" signed />
+      </>,
+    );
     expect(screen.getByText('₹1,234.50')).toBeInTheDocument();
     expect(screen.getByText('-₹5')).toHaveClass('neg');
   });
 
   it('Empty hides its decorative icon from screen readers', () => {
-    render(<Empty icon="🧾" title="Nothing here">Add one</Empty>);
+    render(
+      <Empty icon="🧾" title="Nothing here">
+        Add one
+      </Empty>,
+    );
     expect(screen.getByText('🧾')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('Button shows a busy state and cannot be clicked twice', async () => {
     const onClick = vi.fn();
-    render(<Button busy onClick={onClick}>Save</Button>);
+    render(
+      <Button busy onClick={onClick}>
+        Save
+      </Button>,
+    );
     const b = screen.getByRole('button');
     expect(b).toBeDisabled();
     expect(b).toHaveAttribute('aria-busy', 'true');
@@ -52,8 +70,15 @@ describe('small components', () => {
 
   it('error toasts are announced as alerts', async () => {
     const user = userEvent.setup();
-    function Fire() { const toast = useToast(); return <button onClick={() => toast('Network error', 'error')}>Fire</button>; }
-    render(<ToastProvider><Fire /></ToastProvider>);
+    function Fire() {
+      const toast = useToast();
+      return <button onClick={() => toast('Network error', 'error')}>Fire</button>;
+    }
+    render(
+      <ToastProvider>
+        <Fire />
+      </ToastProvider>,
+    );
     await user.click(screen.getByText('Fire'));
     expect(screen.getByRole('alert')).toHaveTextContent('Network error');
   });

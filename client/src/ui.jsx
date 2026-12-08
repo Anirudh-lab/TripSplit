@@ -15,7 +15,11 @@ export function ToastProvider({ children }) {
     <ToastCtx.Provider value={push}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {items.map((t) => <div key={t.id} className={`toast ${t.kind}`} role={t.kind === 'error' ? 'alert' : undefined}>{t.text}</div>)}
+        {items.map((t) => (
+          <div key={t.id} className={`toast ${t.kind}`} role={t.kind === 'error' ? 'alert' : undefined}>
+            {t.text}
+          </div>
+        ))}
       </div>
     </ToastCtx.Provider>
   );
@@ -26,7 +30,8 @@ export const TripCtx = createContext(null);
 export const useTrip = () => useContext(TripCtx);
 
 // ---------- primitives ----------
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Accessible dialog: labelled by its heading, moves focus inside on open, keeps Tab inside,
@@ -40,15 +45,28 @@ export function Modal({ title, onClose, children, footer, wide }) {
   useEffect(() => {
     const opener = document.activeElement;
     const box = ref.current;
-    if (!box.contains(document.activeElement)) (box.querySelector('[autofocus]') || box.querySelector(FOCUSABLE) || box).focus();
+    if (!box.contains(document.activeElement))
+      (box.querySelector('[autofocus]') || box.querySelector(FOCUSABLE) || box).focus();
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return; }
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeRef.current();
+        return;
+      }
       if (e.key !== 'Tab') return;
-      const items = [...box.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      const items = [...box.querySelectorAll(FOCUSABLE)].filter(
+        (el) => el.offsetParent !== null || el === document.activeElement,
+      );
       if (!items.length) return;
-      const first = items[0], last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      const first = items[0],
+        last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     box.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -60,10 +78,20 @@ export function Modal({ title, onClose, children, footer, wide }) {
   }, []);
   return (
     <div className="overlay" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} style={wide ? { maxWidth: 720 } : undefined}>
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        style={wide ? { maxWidth: 720 } : undefined}
+      >
         <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
-          <button className="btn icon ghost" onClick={onClose} aria-label="Close">✕</button>
+          <button className="btn icon ghost" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
@@ -74,9 +102,19 @@ export function Modal({ title, onClose, children, footer, wide }) {
 
 export function Avatar({ member, size = '' }) {
   if (!member) return null;
-  const initials = member.name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const initials = member.name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
   return (
-    <span className={`avatar ${size}`} style={{ background: member.color || '#6366f1', opacity: member.leftAt ? 0.55 : 1 }} title={member.name} aria-hidden="true">
+    <span
+      className={`avatar ${size}`}
+      style={{ background: member.color || '#6366f1', opacity: member.leftAt ? 0.55 : 1 }}
+      title={member.name}
+      aria-hidden="true"
+    >
       {initials}
     </span>
   );
@@ -86,23 +124,40 @@ export function Money({ v, currency, signed, className = '' }) {
   const { trip } = useTrip() || {};
   const c = currency || trip?.currency || 'INR';
   const cls = signed ? (v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted') : '';
-  return <span className={`num ${cls} ${className}`}>{signed && v > 0 ? '+' : ''}{formatMoney(v, c)}</span>;
+  return (
+    <span className={`num ${cls} ${className}`}>
+      {signed && v > 0 ? '+' : ''}
+      {formatMoney(v, c)}
+    </span>
+  );
 }
 
 export function Empty({ icon, title, children }) {
   return (
     <div className="empty">
-      <div className="e" aria-hidden="true">{icon}</div>
-      <div className="bold" style={{ color: 'var(--text)' }}>{title}</div>
-      <div className="small" style={{ marginTop: 4 }}>{children}</div>
+      <div className="e" aria-hidden="true">
+        {icon}
+      </div>
+      <div className="bold" style={{ color: 'var(--text)' }}>
+        {title}
+      </div>
+      <div className="small" style={{ marginTop: 4 }}>
+        {children}
+      </div>
     </div>
   );
 }
 
-export function Spinner({ dark, label = 'Loading' }) { return <span className={`spinner ${dark ? 'dark' : ''}`} role="status" aria-label={label} />; }
+export function Spinner({ dark, label = 'Loading' }) {
+  return <span className={`spinner ${dark ? 'dark' : ''}`} role="status" aria-label={label} />;
+}
 
 export function Button({ busy, children, ...p }) {
-  return <button {...p} disabled={busy || p.disabled} aria-busy={busy || undefined}>{busy ? <Spinner dark={!/primary|accent/.test(p.className || '')} /> : children}</button>;
+  return (
+    <button {...p} disabled={busy || p.disabled} aria-busy={busy || undefined}>
+      {busy ? <Spinner dark={!/primary|accent/.test(p.className || '')} /> : children}
+    </button>
+  );
 }
 
 export function Skeleton({ h = 20, w = '100%', style }) {
@@ -110,6 +165,10 @@ export function Skeleton({ h = 20, w = '100%', style }) {
 }
 
 export async function copyText(text, toast, label = 'Copied!') {
-  try { await navigator.clipboard.writeText(text); toast(label, 'success'); }
-  catch { window.prompt('Copy this:', text); }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(label, 'success');
+  } catch {
+    window.prompt('Copy this:', text);
+  }
 }

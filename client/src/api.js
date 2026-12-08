@@ -1,7 +1,11 @@
 const KEY = 'tripsplit.trips';
 
 export const savedTrips = () => {
-  try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || '{}');
+  } catch {
+    return {};
+  }
 };
 export function rememberTrip(trip, token) {
   const all = savedTrips();
@@ -10,12 +14,23 @@ export function rememberTrip(trip, token) {
   // remember every identity used on this device for this trip (handy for testing / shared phones)
   const identities = { ...(prev.identities || {}) };
   if (trip.me && tok) identities[trip.me.id] = { name: trip.me.name, token: tok };
-  all[trip.id] = { token: tok, name: trip.name, me: trip.me?.name, startDate: trip.startDate, endDate: trip.endDate, at: Date.now(), identities };
+  all[trip.id] = {
+    token: tok,
+    name: trip.name,
+    me: trip.me?.name,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+    at: Date.now(),
+    identities,
+  };
   localStorage.setItem(KEY, JSON.stringify(all));
 }
 export function switchIdentity(tripId, token) {
   const all = savedTrips();
-  if (all[tripId]) { all[tripId].token = token; localStorage.setItem(KEY, JSON.stringify(all)); }
+  if (all[tripId]) {
+    all[tripId].token = token;
+    localStorage.setItem(KEY, JSON.stringify(all));
+  }
   window.location.hash = `#/t/${tripId}`;
   window.location.reload();
 }
@@ -31,15 +46,23 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   try {
     res = await fetch('/api' + path, {
       method,
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw Object.assign(new Error('Network error — check your connection and try again.'), { status: 0 });
   }
   let data = {};
-  try { data = await res.json(); } catch { /* empty */ }
-  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, data });
+  try {
+    data = await res.json();
+  } catch {
+    /* empty */
+  }
+  if (!res.ok)
+    throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, data });
   return data;
 }
 
@@ -58,7 +81,12 @@ export const fmtDay = (d, opts = { weekday: 'short', day: 'numeric', month: 'sho
 export const fmtDT = (d) => {
   if (!d) return '';
   const x = new Date(d.length > 10 ? d : d + 'T00:00:00');
-  return x.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: d.length > 10 ? 'numeric' : undefined, minute: d.length > 10 ? '2-digit' : undefined });
+  return x.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: d.length > 10 ? 'numeric' : undefined,
+    minute: d.length > 10 ? '2-digit' : undefined,
+  });
 };
 export const dayNumber = (trip, d) => Math.round((new Date(d.slice(0, 10)) - new Date(trip.startDate)) / 86400000) + 1;
 export const timeAgo = (iso) => {
@@ -75,6 +103,8 @@ export async function downloadFile(path, token, filename) {
   if (!res.ok) throw new Error('Download failed — please try again.');
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });
-  document.body.appendChild(a); a.click(); a.remove();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
