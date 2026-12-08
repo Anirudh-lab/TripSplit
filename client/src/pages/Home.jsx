@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useToast, Button } from '../ui.jsx';
 import { api, savedTrips, rememberTrip, forgetTrip, today, localNow, fmtDay } from '../api.js';
-import { MODE_META, MODES } from '../../../shared/logic.js';
+import { MODE_META, MODES, CURRENCIES } from '../../../shared/logic.js';
 import { go } from '../router.js';
 import Brand from '../components/Brand.jsx';
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL;
@@ -235,7 +235,7 @@ function CreateTrip({ onClose }) {
         <label className="field">
           Base currency
           <select className="input" value={f.currency} onChange={set('currency')}>
-            {['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'THB', 'JPY', 'AUD', 'CAD'].map((c) => (
+            {CURRENCIES.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
