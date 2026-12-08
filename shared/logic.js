@@ -2,6 +2,8 @@
 // Pure, deterministic functions shared by the server (source of truth) and the client (previews).
 // All money is handled as INTEGER minor units (e.g. paise) — never floats.
 
+/** Currencies offered when creating a trip (ISO 4217 codes). */
+export const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'THB', 'JPY', 'AUD', 'CAD'];
 export const CATEGORIES = ['stay', 'food', 'transport', 'activities', 'shopping', 'other'];
 export const MODES = ['car', 'bus', 'train', 'flight', 'bike', 'walk'];
 export const MODE_META = {
@@ -128,7 +130,8 @@ export function validateExpense(trip, e, { isAdmin = false, preapproved = [] } =
       .filter((m) => !isActiveOn(m, e.date) && !preapproved.includes(m.id));
     if (inactive.length)
       errs.push(
-        `${inactive.map((m) => m.name).join(', ')} ${inactive.length > 1 ? 'were' : 'was'} not on the trip on ${dayOf(e.date)} — only the Trip Admin can explicitly include them`,
+        `${inactive.map((m) => m.name).join(', ')} ${inactive.length > 1 ? 'were' : 'was'} not on the trip on ` +
+          `${dayOf(e.date)} — only the Trip Admin can explicitly include them`,
       );
   }
   return errs;
