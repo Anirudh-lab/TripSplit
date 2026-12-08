@@ -591,8 +591,8 @@ app.get('/api/trips/:id/stops/:sid/insights', wrap(async (req, res) => {
         if (!r.ok) {
           // Google's error body names the problem (unknown model, bad key, quota) and never echoes the key.
           console.warn(`[insights] Gemini ${model} -> HTTP ${r.status}: ${(await r.text()).replace(/\s+/g, ' ').slice(0, 300)}`);
-          if (r.status === 404 || r.status === 400) continue; // model retired or renamed: try the next one
-          break; // auth, quota or outage: fall back to Wikipedia
+          if (r.status === 401 || r.status === 403) break; // bad or restricted key: no model will work
+          continue; // retired model, busy model (429/503) or outage: try the next one
         }
         const j = await r.json();
         // Thinking models can return several parts; keep the answer text only, and tolerate ```json fences.
