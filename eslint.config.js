@@ -3,11 +3,16 @@ import globals from 'globals';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
+import prettier from 'eslint-config-prettier';
 
 export default [
   { ignores: ['client/dist/**', 'node_modules/**', 'coverage/**'] },
   js.configs.recommended,
-  { rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }] } },
+  {
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
+    },
+  },
   {
     files: ['server/**/*.js', 'shared/**/*.js', 'scripts/**/*.mjs', 'test/**/*.js', '*.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } },
@@ -16,7 +21,8 @@ export default [
     files: ['client/**/*.{js,jsx}'],
     plugins: { react, 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y },
     languageOptions: {
-      ecmaVersion: 2024, sourceType: 'module',
+      ecmaVersion: 2024,
+      sourceType: 'module',
       parserOptions: { ecmaFeatures: { jsx: true } },
       globals: { ...globals.browser },
     },
@@ -34,4 +40,6 @@ export default [
       'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'region'] }],
     },
   },
+  // Formatting is Prettier's job; turn off ESLint rules that would conflict with it.
+  prettier,
 ];

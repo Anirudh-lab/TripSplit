@@ -189,20 +189,27 @@ Amounts are parsed from text straight into integer paise (`"1,000.01"` → `1000
 | Database | **PostgreSQL** (production, via `DATABASE_URL`, e.g. Neon/Supabase/Render). Falls back to Node's built-in SQLite for local development. Each trip is one JSONB document with a version column (optimistic concurrency). |
 | Shared logic | `shared/logic.js`: one pure module used by the server (source of truth) and the client (instant previews) |
 | Tests | `node:test` unit and API integration tests, Vitest + Testing Library for the UI, an end-to-end script for a live URL, GitHub Actions CI |
-| Quality | ESLint (incl. `jsx-a11y` accessibility rules), Helmet, express-rate-limit, compression |
+| Quality | ESLint (incl. `jsx-a11y` accessibility rules) + Prettier formatting, EditorConfig; Helmet, express-rate-limit, compression |
 | Hosting | Render (one web service serves both the API and the built frontend). `render.yaml` included. |
 
 ### Project structure
 ```
-shared/logic.js      money, eligibility, settlement and route maths (pure and deterministic)
-server/index.js      REST API, authorisation, SSE, geocoding proxy, CSV export, insights
-server/store.js      Postgres / SQLite storage + serialised compare-and-swap writes
-server/demo.js       pre-filled Rajasthan demo trip
-client/src/          React app (App, Trip shell, tabs/Plan|Expenses|Balances|Summary|People)
-test/                unit tests (money logic, settlement optimality) + API integration tests
-client/src/**/*.test.jsx   UI tests (expense form, dialogs, lists)
-scripts/e2e.mjs      edge-case checks against any running server, including the live deployment
-.github/workflows/   CI: lint, tests, build, audit, e2e
+shared/logic.js            money, eligibility, settlement and route maths (pure and deterministic, used by server and client)
+server/index.js            entry point: connect to the database, start, shut down cleanly
+server/app.js              Express app: security headers, compression, rate limits, routes, static client, errors
+server/routes/             one file per area: trips, members, stops, expenses (+ payments), export, places (search + Explore)
+server/lib/                http helpers, ids, auth, trip-document helpers, the read-modify-write `action` wrapper
+server/services/           geocoding (OpenStreetMap) and Explore suggestions (Gemini / Wikipedia)
+server/realtime.js         Server-Sent Events: live updates to every open device
+server/store.js            Postgres / SQLite storage + serialised compare-and-swap writes
+server/demo.js             pre-filled Rajasthan demo trip
+client/src/pages/          Home, Join and Trip pages
+client/src/tabs/           Route, Expenses, Balances, Summary, People
+client/src/components/     dialogs and widgets (expense form, stop form, map, place search, member dialogs, ...)
+client/src/**/*.test.jsx   UI tests
+test/                      unit tests (money logic, settlement optimality) + API integration tests
+scripts/e2e.mjs            edge-case checks against any running server, including the live deployment
+.github/workflows/         CI: lint + format check, tests, build, audit, e2e
 ```
 
 ### Identity model
@@ -224,7 +231,8 @@ To develop with hot reload: run `npm run dev` (API on :3000) and `npm run dev:cl
 
 Quality checks:
 ```bash
-npm run check             # lint + all tests + production build
+npm run check             # lint + format check + all tests + production build
+npm run format            # auto-format the code with Prettier
 npm test                  # server tests (unit + API integration) and UI tests
 npm run coverage          # coverage report for the money logic
 npm run e2e               # Section 5 edge cases against a running server (default http://localhost:3000)
@@ -256,7 +264,7 @@ Railway or Fly.io also work: build with `npm ci --include=dev && npm run build` 
 
 - **Server:** Express, pg (PostgreSQL), Helmet, compression, express-rate-limit
 - **Client:** React, React DOM, Vite (+ @vitejs/plugin-react), Chart.js, react-chartjs-2, Leaflet, qrcode
-- **Quality:** ESLint (+ eslint-plugin-react, eslint-plugin-react-hooks, eslint-plugin-jsx-a11y), Vitest, jsdom, Testing Library (react, user-event, jest-dom); axe-core was used for the accessibility audit
+- **Quality:** ESLint (+ eslint-plugin-react, eslint-plugin-react-hooks, eslint-plugin-jsx-a11y, eslint-config-prettier), Prettier, Vitest, jsdom, Testing Library (react, user-event, jest-dom); axe-core was used for the accessibility audit
 - **Services:** OpenStreetMap tiles, Nominatim geocoding, Wikipedia REST API, Google Gemini (optional, suggestions only)
 
 Development was assisted by an AI coding assistant.
