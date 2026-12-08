@@ -32,7 +32,10 @@ async function makePg(url) {
     },
     async save(trip, expectedVersion) {
       const { version: _v, ...data } = trip;
-      const r = await pool.query('UPDATE trips SET data=$1, version=version+1, updated_at=now() WHERE id=$2 AND version=$3', [data, trip.id, expectedVersion]);
+      const r = await pool.query(
+        'UPDATE trips SET data=$1, version=version+1, updated_at=now() WHERE id=$2 AND version=$3',
+        [data, trip.id, expectedVersion],
+      );
       if (r.rowCount !== 1) throw new Conflict('version conflict');
     },
   };
@@ -48,12 +51,21 @@ async function makeSqlite(file) {
   const qGet = db.prepare('SELECT data, version FROM trips WHERE id=?');
   const qCode = db.prepare('SELECT data, version FROM trips WHERE code=?');
   const qIns = db.prepare('INSERT INTO trips (id, code, data, version) VALUES (?,?,?,1)');
-  const qUpd = db.prepare("UPDATE trips SET data=?, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND version=?");
+  const qUpd = db.prepare(
+    'UPDATE trips SET data=?, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND version=?',
+  );
   return {
     kind: 'sqlite',
-    async get(id) { return parse(qGet.get(id)); },
-    async getByCode(code) { return parse(qCode.get(code)); },
-    async create(trip) { const { version: _v, ...d } = trip; qIns.run(trip.id, trip.code, JSON.stringify(d)); },
+    async get(id) {
+      return parse(qGet.get(id));
+    },
+    async getByCode(code) {
+      return parse(qCode.get(code));
+    },
+    async create(trip) {
+      const { version: _v, ...d } = trip;
+      qIns.run(trip.id, trip.code, JSON.stringify(d));
+    },
     async save(trip, expectedVersion) {
       const { version: _v, ...d } = trip;
       const r = qUpd.run(JSON.stringify(d), trip.id, expectedVersion);
@@ -75,23 +87,35 @@ export async function createStore() {
 const queues = new Map();
 export function mutate(store, id, fn) {
   const prev = queues.get(id) || Promise.resolve();
-  const run = prev.catch(() => {}).then(async () => {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const trip = await store.get(id);
-      if (!trip) { const e = new Error('Trip not found'); e.status = 404; throw e; }
-      const v = trip.version;
-      const result = await fn(trip);
-      try {
-        await store.save(trip, v);
-        trip.version = v + 1;
-        return { trip, result };
-      } catch (e) {
-        if (!(e instanceof Conflict)) throw e;
+  const run = prev
+    .catch(() => {})
+    .then(async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const trip = await store.get(id);
+        if (!trip) {
+          const e = new Error('Trip not found');
+          e.status = 404;
+          throw e;
+        }
+        const v = trip.version;
+        const result = await fn(trip);
+        try {
+          await store.save(trip, v);
+          trip.version = v + 1;
+          return { trip, result };
+        } catch (e) {
+          if (!(e instanceof Conflict)) throw e;
+        }
       }
-    }
-    const e = new Error('The trip is busy, please retry'); e.status = 409; throw e;
-  });
+      const e = new Error('The trip is busy, please retry');
+      e.status = 409;
+      throw e;
+    });
   queues.set(id, run);
-  run.finally(() => { if (queues.get(id) === run) queues.delete(id); }).catch(() => {});
+  run
+    .finally(() => {
+      if (queues.get(id) === run) queues.delete(id);
+    })
+    .catch(() => {});
   return run;
 }
