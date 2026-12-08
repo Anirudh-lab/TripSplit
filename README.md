@@ -22,6 +22,44 @@ Group trips are fun to plan and painful to settle. TripSplit puts the **route**,
 3. **Track:** add expenses in a few taps, split equally, by exact amounts or by shares.
 4. **Settle:** when the admin closes the trip, you get charts, per-person analysis and a minimal "who pays whom" plan.
 
+## Chosen vertical
+
+**TripSplit: Collaborative Group Trip Planner with Multi-Stop Routes and Smart Expense Settlement** (GDG IIT Patna × Hack2Skill problem statement).
+
+The persona is a group of friends planning and taking a trip together: one person organises it as **Trip Admin**, and the others join as **Members**, sometimes late, sometimes leaving early, mostly on their phones.
+
+## Approach and logic
+
+The app acts as a smart trip assistant that makes decisions from each user's context instead of asking them to work things out by hand:
+
+- **Who should share this cost?** When someone adds an expense, the app looks at the expense date and pre-selects only the people who were on the trip that day. A Member can't charge someone for a day they weren't there; only the Admin can override that, and the form warns when they do.
+- **What happens when someone leaves?** Their later equal and shares splits are recalculated automatically, and anything that can't be safely recalculated (exact splits, pre-booked costs) is flagged for the Admin to review.
+- **Who pays whom?** The settlement is computed from everyone's net balance and simplified to the provably minimum number of payments, so circular debts disappear.
+- **Where is the group going?** The route keeps a travel mode for every pair of stops, estimates distance and time per leg, and suggests places, food and stay length for each stop (Gemini AI, with a Wikipedia fallback).
+- **Is my view up to date?** Every change is pushed live to everyone on the trip.
+
+All money logic is plain, deterministic code in `shared/logic.js`, stored in integer paise and covered by tests. The AI only gives travel suggestions and never touches money.
+
+## How the solution works
+
+1. The Admin creates a trip (name, origin, destination, dates, currency) and shares an invite link, QR code or 6-letter code.
+2. Members join at any time; their join time is recorded. Anyone can add, edit, reorder or insert stops and set the travel mode of each leg.
+3. During the trip, people add expenses in a few taps (equal, exact or weighted split). Balances update live, and a slider shows who owed whom on any day.
+4. When the Admin closes the trip, it locks and the Summary tab shows totals, per-person spend, category and day-wise charts, paid vs. consumed, and the minimal settlement plan. Payments can then be marked as paid.
+
+Under the hood: a React app talks to an Express API; each trip is one JSON document in PostgreSQL with a version number, so concurrent edits never overwrite each other; Server-Sent Events push updates to every open device.
+
+## Assumptions
+
+- **Days, not hours, decide eligibility.** Someone who joins on Day 4 shares Day 4 costs, and someone who leaves on Day 5 shares Day 5 costs. Expense dates are calendar days in the trip's local time.
+- **One currency per trip.** All amounts are in the trip's base currency; there is no conversion between currencies.
+- **Pre-booked (fixed) costs stay with the people they were booked for**, even if someone leaves early, because the booking was usually already paid. The Admin is told so they can adjust if there was a refund.
+- **No passwords or email sign-up.** Each person gets a private device link, which keeps joining to one tap and lets evaluators switch between people in the demo. Losing the link means asking the Admin to send it again.
+- **Distance and travel times are estimates** from straight-line distance and typical speeds per mode, not live routing.
+- **Settlement payments happen outside the app** (cash, UPI); the app records them and updates balances.
+- **AI suggestions are optional.** Without a Gemini key, or when the AI is unavailable, Explore shows a Wikipedia summary instead, and everything else works the same.
+- **The free hosting plan sleeps when idle**, so the first visit after a quiet period can take about a minute.
+
 ## Features
 
 ### Core requirements (Section 4)
