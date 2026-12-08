@@ -1,15 +1,30 @@
 // Building blocks for the trip document: members, activity log, stops, legs, expenses and size limits.
 import { legKey } from '../../shared/logic.js';
-import { bad, money, optDT, str, isDT } from './http.js';
+import { HttpError, bad, money, optDT, str, isDT } from './http.js';
 import { COLORS, rid } from './ids.js';
 import { isAdmin } from './auth.js';
+import { ACTIVITY_LIMIT, TRIP_LIMITS } from '../config.js';
 
-// Size caps keep each trip document small and fast to load, and stop abuse.
-export const LIMITS = { members: 50, stops: 60, expenses: 3000, payments: 2000 };
+/** Refuse to add to a list that has reached its size cap (see TRIP_LIMITS). */
 export function cap(list, key) {
-  if (list.length >= LIMITS[key]) throw bad(`This trip has reached the limit of ${LIMITS[key]} ${key}`);
+  if (list.length >= TRIP_LIMITS[key]) throw bad(`This trip has reached the limit of ${TRIP_LIMITS[key]} ${key}`);
 }
 
+/** The member with this id, or a 404. */
+export function findMember(trip, id) {
+  const member = trip.members.find((m) => m.id === id);
+  if (!member) throw new HttpError(404, 'Member not found');
+  return member;
+}
+
+/** The index of the stop with this id, or a 404 explaining that someone else removed it. */
+export function findStopIndex(trip, id) {
+  const i = trip.stops.findIndex((s) => s.id === id);
+  if (i < 0) throw new HttpError(404, 'This stop was removed by someone else');
+  return i;
+}
+
+/** A new member with a random id and private device token. */
 export function newMember(name, role, joinedAt, trip) {
   return {
     id: rid(8),
@@ -22,10 +37,11 @@ export function newMember(name, role, joinedAt, trip) {
     createdAt: new Date().toISOString(),
   };
 }
+/** Add an entry to the activity feed, keeping only the newest ACTIVITY_LIMIT entries. */
 export function log(trip, who, text) {
   trip.activity = trip.activity || [];
   trip.activity.unshift({ id: rid(6), at: new Date().toISOString(), who: who?.id || null, text });
-  trip.activity.length = Math.min(trip.activity.length, 300);
+  trip.activity.length = Math.min(trip.activity.length, ACTIVITY_LIMIT);
 }
 /** The trip as sent to a browser: member tokens removed, plus who "me" is. */
 export function publicTrip(trip, me) {
