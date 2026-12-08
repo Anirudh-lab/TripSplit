@@ -4,7 +4,7 @@
 
 Built for the GDG IIT Patna × Hack2Skill 1-day hackathon.
 
-- **Live demo:** `<your-deployed-url>` → click **"Try the demo trip"** (a pre-filled copy of the Rajasthan sample scenario is created for you each time)
+- **Live demo:** https://tripsplit-8zip.onrender.com → click **"Try the demo trip"** (a pre-filled copy of the Rajasthan sample scenario is created for you each time)
 - **Repo:** https://github.com/Anirudh-lab/TripSplit
 
 | Route planner | Live balances | End-of-trip analysis |
