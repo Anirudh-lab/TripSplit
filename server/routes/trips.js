@@ -105,10 +105,12 @@ export function tripRoutes({ store, limits }) {
         if (trip.members.some((m) => m.name.toLowerCase() === name.toLowerCase() && !m.leftAt))
           throw new HttpError(
             409,
-            `Someone named "${name}" is already on this trip. Use a different name, or ask them/the admin for their personal device link.`,
+            `Someone named "${name}" is already on this trip. ` +
+              'Use a different name, or ask them/the admin for their personal device link.',
           );
         let joined = nowLocal(req);
-        if (dayOf(joined) < trip.startDate) joined = `${trip.startDate}T00:00`; // joining before the trip starts = there from day 1
+        // Joining before the trip starts counts as being there from day 1.
+        if (dayOf(joined) < trip.startDate) joined = `${trip.startDate}T00:00`;
         cap(trip.members, 'members');
         member = newMember(name, 'member', joined, trip);
         trip.members.push(member);

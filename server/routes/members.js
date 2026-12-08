@@ -3,7 +3,7 @@ import express from 'express';
 import { dayOf } from '../../shared/logic.js';
 import { HttpError, bad, wrap, str, optDT, nowLocal } from '../lib/http.js';
 import { isAdmin, requireAdmin, requireOpen } from '../lib/auth.js';
-import { cap, newMember, log } from '../lib/trip.js';
+import { cap, newMember, log, findMember } from '../lib/trip.js';
 import { makeAction, loadTrip } from '../lib/action.js';
 
 export function memberRoutes({ store }) {
@@ -32,8 +32,7 @@ export function memberRoutes({ store }) {
   router.patch(
     '/trips/:id/members/:mid',
     action((trip, me, req) => {
-      const m = trip.members.find((x) => x.id === req.params.mid);
-      if (!m) throw new HttpError(404, 'Member not found');
+      const m = findMember(trip, req.params.mid);
       const b = req.body || {};
       const self = m.id === me.id;
       if (!self && !isAdmin(me)) throw new HttpError(403, 'Only the Trip Admin can edit other members');
@@ -67,14 +66,14 @@ export function memberRoutes({ store }) {
     '/trips/:id/members/:mid/leave',
     action(
       (trip, me, req) => {
-        const m = trip.members.find((x) => x.id === req.params.mid);
-        if (!m) throw new HttpError(404, 'Member not found');
+        const m = findMember(trip, req.params.mid);
         if (m.id !== me.id && !isAdmin(me))
           throw new HttpError(403, 'Only the Trip Admin can mark someone else as left');
         const leftAt = optDT(req.body?.leftAt) || nowLocal(req);
         if (dayOf(leftAt) < dayOf(m.joinedAt)) throw bad('Leave date is before their join date');
         m.leftAt = leftAt;
-        // Remove them from later equal/weighted expenses. Fixed, pre-booked costs and exact splits are left as entered but flagged for review.
+        // Remove them from later equal/weighted expenses.
+        // Fixed, pre-booked costs and exact splits are left as entered but flagged for review.
         const adjusted = [],
           needsReview = [];
         for (const e of trip.expenses) {
@@ -98,7 +97,13 @@ export function memberRoutes({ store }) {
         log(
           trip,
           me,
-          `${m.name} marked as left on ${dayOf(leftAt)}${adjusted.length ? ` — removed from ${adjusted.length} later expense(s)` : ''}${needsReview.length ? ` — please review: ${needsReview.join(', ')}` : ''}`,
+          [
+            `${m.name} marked as left on ${dayOf(leftAt)}`,
+            adjusted.length ? `removed from ${adjusted.length} later expense(s)` : '',
+            needsReview.length ? `please review: ${needsReview.join(', ')}` : '',
+          ]
+            .filter(Boolean)
+            .join(' — '),
         );
         return { adjusted, needsReview };
       },
@@ -109,8 +114,7 @@ export function memberRoutes({ store }) {
     '/trips/:id/members/:mid/rejoin',
     action(
       (trip, me, req) => {
-        const m = trip.members.find((x) => x.id === req.params.mid);
-        if (!m) throw new HttpError(404, 'Member not found');
+        const m = findMember(trip, req.params.mid);
         if (m.id !== me.id && !isAdmin(me)) throw new HttpError(403, 'Only the Trip Admin can do this');
         m.leftAt = null;
         log(trip, me, `${m.name} is active on the trip again`);
@@ -122,8 +126,7 @@ export function memberRoutes({ store }) {
     '/trips/:id/members/:mid',
     action(
       (trip, me, req) => {
-        const m = trip.members.find((x) => x.id === req.params.mid);
-        if (!m) throw new HttpError(404, 'Member not found');
+        const m = findMember(trip, req.params.mid);
         if (m.id === me.id) throw bad('You cannot remove yourself — mark yourself as left instead');
         const used =
           trip.expenses.some((e) => e.paidBy === m.id || e.participants.includes(m.id)) ||
@@ -141,8 +144,7 @@ export function memberRoutes({ store }) {
     '/trips/:id/members/:mid/link',
     wrap(async (req, res) => {
       const { trip, me } = await loadTrip(store, req);
-      const m = trip.members.find((x) => x.id === req.params.mid);
-      if (!m) throw new HttpError(404, 'Member not found');
+      const m = findMember(trip, req.params.mid);
       if (m.id !== me.id && !isAdmin(me)) throw new HttpError(403, "Only the Trip Admin can get someone else's link");
       res.json({ token: m.token });
     }),

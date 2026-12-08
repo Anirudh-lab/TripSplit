@@ -3,7 +3,7 @@ import express from 'express';
 import { MODES, MODE_META, legKey } from '../../shared/logic.js';
 import { HttpError, bad, wrap, str, optDT } from '../lib/http.js';
 import { checkRev } from '../lib/auth.js';
-import { cap, log, mkStop, validateStopTimes, rebuildLegs } from '../lib/trip.js';
+import { cap, log, mkStop, validateStopTimes, rebuildLegs, findStopIndex } from '../lib/trip.js';
 import { makeAction } from '../lib/action.js';
 import { geocode } from '../services/geocode.js';
 
@@ -78,8 +78,7 @@ export function stopRoutes({ store }) {
     }),
     action(
       (trip, me, req) => {
-        const s = trip.stops.find((x) => x.id === req.params.sid);
-        if (!s) throw new HttpError(404, 'This stop was removed by someone else');
+        const s = trip.stops[findStopIndex(trip, req.params.sid)];
         const b = req.body || {};
         checkRev(s, b.rev);
         if (b.name != null) {
@@ -110,8 +109,7 @@ export function stopRoutes({ store }) {
     '/trips/:id/stops/:sid',
     action(
       (trip, me, req) => {
-        const i = trip.stops.findIndex((x) => x.id === req.params.sid);
-        if (i < 0) throw new HttpError(404, 'This stop was already removed');
+        const i = findStopIndex(trip, req.params.sid);
         if (trip.stops.length <= 2) throw bad('A route needs at least an origin and a destination');
         const [s] = trip.stops.splice(i, 1);
         rebuildLegs(trip);
@@ -125,8 +123,7 @@ export function stopRoutes({ store }) {
     '/trips/:id/stops/:sid/move',
     action(
       (trip, me, req) => {
-        const i = trip.stops.findIndex((x) => x.id === req.params.sid);
-        if (i < 0) throw new HttpError(404, 'This stop was removed by someone else');
+        const i = findStopIndex(trip, req.params.sid);
         let to = Number(req.body?.toIndex);
         if (!Number.isInteger(to)) throw bad('Invalid position');
         to = Math.max(0, Math.min(trip.stops.length - 1, to));
