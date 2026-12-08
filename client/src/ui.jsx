@@ -30,8 +30,14 @@ export const TripCtx = createContext(null);
 export const useTrip = () => useContext(TripCtx);
 
 // ---------- primitives ----------
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
 
 /**
  * Accessible dialog: labelled by its heading, moves focus inside on open, keeps Tab inside,
